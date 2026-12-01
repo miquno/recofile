@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/recofile-core",
     "crates/recofile-device",
+    "crates/recofile-output",
     "crates/recofile-cli",
 ]
 
