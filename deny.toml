@@ -1,0 +1,38 @@
+# Dependency policy, checked by cargo-deny in CI (.github/workflows/deps.yml).
+# See CONTRIBUTING.md for the rules on adding dependencies.
+
+[graph]
+all-features = true
+
+[advisories]
+# Security advisories, unmaintained and unsound crates are denied by default.
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Licenses compatible with GPL-3.0-or-later that are approved for dependencies.
+allow = [
+    "GPL-3.0-or-later",
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.93
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies inside this workspace have no version requirement.
+allow-wildcard-paths = true
+
+[sources]
+# crates.io only: no other registries and no git dependencies.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
