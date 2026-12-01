@@ -59,9 +59,8 @@ into practice. A pull request that breaks one of them is not merged.
 
 ### Never recover onto the source
 
-- Recovered data will be written only through a single output module that
-  owns destination validation. Nothing else creates files from recovered
-  data.
+- Recovered data is written only through `recofile-output`, which owns
+  destination validation. Nothing else creates files from recovered data.
 - Destination checks must resolve the real underlying storage, including
   symbolic links, junctions, bind mounts, mount points, volumes in the same
   APFS container, LVM and RAID members, and loop-mounted images. When in
@@ -114,8 +113,8 @@ names, hashes of user files, and passwords or keys. See
 
 ### Paths from disk metadata are untrusted
 
-When recovered files are written (later), names and paths from disk metadata
-are sanitized first: no path traversal, absolute paths, drive letters,
+Names and paths from disk metadata are passed through `SafeName` before
+anything is created: no path traversal, absolute paths, drive letters,
 reserved device names (`CON`, `NUL`, `COM1`, …), alternate data streams,
 control characters, or invalid encodings. Respect platform length limits and
 case-insensitive collisions, never follow links inside the destination, and

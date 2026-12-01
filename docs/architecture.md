@@ -9,7 +9,8 @@ accident.
 ```text
 crates/
 ├── recofile-core     platform-independent types, errors, read-only source abstraction
-├── recofile-device   read-only access to image files (raw devices later)
+├── recofile-device   read-only access to image files (raw devices later), storage identity
+├── recofile-output   the single output gate for recovered data
 └── recofile-cli      the `recofile` binary
 ```
 
@@ -18,6 +19,7 @@ Dependencies point in one direction only:
 ```text
 recofile-cli ──► recofile-device ──► recofile-core
 recofile-cli ──────────────────────► recofile-core
+recofile-output ──► recofile-device
 ```
 
 ### recofile-core
@@ -47,8 +49,34 @@ Contains no operating-system calls and no file I/O.
   them, and checks the opened handle again. It reads with positional reads
   from the standard library (`FileExt::read_at` on Unix, `seek_read` on
   Windows) and never reads past the length recorded at open time.
+- `StorageId` identifies the file system or volume that a file lives on
+  (`storage_of_path`). `ImageFile::protected_storage` returns the storage
+  that must never receive data recovered from an image: the file system
+  that holds the image file and, on Linux, the file systems on loop devices
+  backed by it. Platform-specific code lives in this crate.
 - Raw device access will be added here later, with one backend per platform
   (Linux, macOS, Windows), each behind `ReadOnlySource`.
+
+### recofile-output
+
+The single output gate: recovered data is written only through this crate.
+
+- `Destination::open(path, protected)` validates the destination directory:
+  it must be an existing, real directory (not a link or junction), on Unix
+  not writable by the group or others, and not on any of the `protected`
+  storage of the sources. If any storage cannot be identified, the
+  destination is refused.
+- `SafeName::new` turns an untrusted name from disk metadata into a single,
+  portable path component, with the same rules on every platform.
+- `Destination::create_dir` and `Destination::create_file` create new
+  entries only. They never overwrite or reuse existing entries, never follow
+  links, and pick a collision suffix such as ` (1)` instead. Before each
+  operation, every directory from the destination root down is checked
+  again to be a real directory.
+- `RecoveredFile` is written under `<name>.recofile-partial` while an empty
+  file reserves `<name>`. `finish` syncs the data and renames the file to
+  its final name; dropping it without `finish` leaves only the clearly
+  marked partial file.
 
 ### recofile-cli
 
@@ -85,9 +113,11 @@ follow these boundaries:
   crates and depend only on `recofile-core`. They work against
   `ReadOnlySource`, never on paths or OS handles, so they can be tested with
   in-memory images and fuzzed.
-- **Output.** Writing recovered data goes through a single output crate that
-  owns destination validation and path sanitization. Nothing else creates
-  files from recovered data.
+- **Output.** Writing recovered data goes through `recofile-output` only.
+  Destination checks for storage behind raw devices (partitions of the same
+  disk, volumes in the same APFS container, LVM and RAID members, disk
+  images attached on macOS and Windows) are added together with raw device
+  access.
 - **Privileges.** Raw device access needs elevated rights. Privileged code
   will run in a small, separate helper with a narrow, validated interface;
   the rest of recofile runs without elevated rights.
