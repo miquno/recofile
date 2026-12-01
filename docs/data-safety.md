@@ -61,8 +61,9 @@ following is sensitive:
 
 ## How the principles are enforced today
 
-recofile is in early development and can only read disk-image files so far.
-The table lists what is in place now; the remaining principles apply to
+recofile is in early development: it can read disk-image files, and the
+output gate for recovered data exists, but nothing recovers files yet. The
+table lists what is in place now; the remaining principles apply to
 features as they are added.
 
 | Principle | Enforcement | Tests |
@@ -71,6 +72,9 @@ features as they are added.
 | No device access yet | `ImageFile` accepts regular files only and refuses device nodes, directories, and FIFOs before opening them. | `rejects_device_nodes_without_opening_them`, `rejects_directories`, `info_refuses_directories` |
 | Untrusted input | `unsafe_code` is forbidden. Lints deny panicking calls, unchecked indexing, unchecked arithmetic, and lossy casts outside tests. `read_exact_at` checks ranges before reading. Release builds keep overflow checks. | Out-of-range, overflowing, empty, and short-read tests in `crates/recofile-core/tests/source.rs` and `crates/recofile-device/tests/image_file.rs` |
 | No leaks | Error types carry no paths or data. `Debug` output of `MemorySource` and `ImageFile` shows only the length. The CLI never repeats arguments. | `debug_output_does_not_contain_data`, `debug_output_does_not_contain_the_path`, `reports_missing_files_without_the_path`, `usage_errors_do_not_repeat_arguments`, `info_errors_do_not_contain_the_path` |
+| Never recover onto the source | `recofile-output` is the only code that writes recovered data. `Destination::open` refuses destinations on the storage of a source: for image files, the file system that holds the image and, on Linux, file systems on loop devices backed by it. Destinations whose storage cannot be identified are refused. | `refuses_destination_on_the_storage_of_an_image`, `protected_storage_includes_the_storage_of_the_image_file` |
+| Safe output paths | `SafeName` reduces untrusted names to a single portable component. New entries are created with `create_new`, which never overwrites and never follows links; collisions get a suffix. Destinations that are links, junctions, or writable by others (Unix) are refused, and every directory is checked again before use. | `crates/recofile-output/tests/name.rs`, `never_overwrites_existing_files`, `letter_case_collisions_never_overwrite`, `does_not_follow_links_to_files`, `does_not_follow_links_to_directories`, `detects_directories_replaced_by_links`, `refuses_destinations_writable_by_others` |
+| Output integrity | Recovered files are written under `<name>.recofile-partial` and get their final name only after their data was synced to storage. | `unfinished_files_stay_marked_as_partial`, `a_file_is_marked_partial_while_it_is_written` |
 | Offline | No dependencies at all, so no network crates. New dependencies are reviewed and checked by cargo-deny. | `dependencies` CI check |
 | Synthetic test data | Fixtures are created at test time and marked read-only. | See [tests/fixtures/README.md](../tests/fixtures/README.md). |
 
@@ -82,3 +86,21 @@ features as they are added.
 - `ImageFile::open` inspects the path before opening it and checks the
   opened handle again. If the path is replaced by a FIFO between these two
   steps, opening can block; the handle check still refuses the result.
+- Storage behind raw devices (partitions of the same disk, volumes in the
+  same APFS container, LVM and RAID members) and disk images attached on
+  macOS and Windows are not resolved yet. This is added together with raw
+  device access. On Linux, only loop devices directly backed by the image
+  are detected, not devices stacked on top of them (for example
+  device-mapper).
+- On Unix, storage is compared by device number. Btrfs subvolumes have
+  different device numbers, so a destination in another subvolume of the
+  file system that holds an image is not detected as the same storage.
+- On Windows, storage is compared by the volume part of the resolved path
+  (drive letter, network share, or volume GUID). A volume that is reachable
+  through several drive letters or folders can get different identities.
+  Access control lists of the destination are not checked.
+- The output gate uses the standard library's path-based file operations.
+  Another local process that can write inside the destination could swap a
+  directory for a link between a check and its use. Destinations writable
+  by others are therefore refused on Unix; choose a destination that only
+  you can write to.

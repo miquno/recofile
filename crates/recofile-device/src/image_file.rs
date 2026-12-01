@@ -7,6 +7,8 @@ use std::path::Path;
 
 use recofile_core::{ReadOnlySource, SourceError};
 
+use crate::storage::{StorageError, StorageId};
+
 /// A disk-image file, opened read-only.
 ///
 /// - Only regular files are accepted. Directories, device nodes, FIFOs, and
@@ -33,6 +35,20 @@ use recofile_core::{ReadOnlySource, SourceError};
 pub struct ImageFile {
     file: File,
     len: u64,
+    host: HostStorage,
+}
+
+/// Where the image file itself is stored, recorded when it is opened.
+#[cfg(unix)]
+struct HostStorage {
+    dev: u64,
+    ino: u64,
+}
+
+/// Where the image file itself is stored, recorded when it is opened.
+#[cfg(windows)]
+struct HostStorage {
+    volume: Result<StorageId, StorageError>,
 }
 
 impl ImageFile {
@@ -66,8 +82,61 @@ impl ImageFile {
         Ok(Self {
             file,
             len: metadata.len(),
+            host: host_storage(path, &metadata),
         })
     }
+
+    /// Returns the storage that must never receive data recovered from this
+    /// image:
+    ///
+    /// - the file system or volume that holds the image file, and
+    /// - on Linux, the file systems on loop devices that are backed by the
+    ///   image file (for example when the image is mounted).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the storage cannot be determined. Callers must
+    /// then refuse any destination.
+    pub fn protected_storage(&self) -> Result<Vec<StorageId>, StorageError> {
+        protected_storage(&self.host)
+    }
+}
+
+#[cfg(unix)]
+fn host_storage(_path: &Path, metadata: &fs::Metadata) -> HostStorage {
+    use std::os::unix::fs::MetadataExt;
+    HostStorage {
+        dev: metadata.dev(),
+        ino: metadata.ino(),
+    }
+}
+
+#[cfg(windows)]
+fn host_storage(path: &Path, _metadata: &fs::Metadata) -> HostStorage {
+    HostStorage {
+        volume: crate::storage::storage_of_path(path),
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn protected_storage(host: &HostStorage) -> Result<Vec<StorageId>, StorageError> {
+    let mut storage = vec![StorageId::device(host.dev)];
+    storage.extend(crate::storage::linux_loop::storage_backed_by(
+        host.dev, host.ino,
+    )?);
+    Ok(storage)
+}
+
+#[cfg(all(unix, not(target_os = "linux")))]
+fn protected_storage(host: &HostStorage) -> Result<Vec<StorageId>, StorageError> {
+    // `ino` is only needed to find loop devices on Linux.
+    let _ = host.ino;
+    Ok(vec![StorageId::device(host.dev)])
+}
+
+#[cfg(windows)]
+fn protected_storage(host: &HostStorage) -> Result<Vec<StorageId>, StorageError> {
+    host.volume.clone().map(|volume| vec![volume])
 }
 
 impl ReadOnlySource for ImageFile {

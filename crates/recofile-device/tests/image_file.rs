@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use recofile_core::{ReadOnlySource, SourceError, read_exact_at};
-use recofile_device::{ImageFile, OpenError};
+use recofile_device::{ImageFile, OpenError, storage_of_path};
 
 /// Synthetic image content: a repeating byte pattern of the given length.
 fn pattern(len: usize) -> Vec<u8> {
@@ -232,4 +232,31 @@ fn debug_output_does_not_contain_the_path() {
     let image = fixture.open();
     let debug = format!("{image:?}");
     assert_eq!(debug, "ImageFile { len: 10, .. }");
+}
+
+#[test]
+fn protected_storage_includes_the_storage_of_the_image_file() {
+    let fixture = Fixture::create("protected", pattern(512));
+    let image = fixture.open();
+    let protected = image.protected_storage().unwrap();
+    assert!(protected.contains(&storage_of_path(&fixture.path).unwrap()));
+    assert!(protected.contains(&storage_of_path(fixture.path.parent().unwrap()).unwrap()));
+}
+
+#[test]
+fn storage_debug_output_is_redacted() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    let storage = storage_of_path(dir).unwrap();
+    assert_eq!(format!("{storage:?}"), "StorageId { .. }");
+}
+
+#[test]
+fn storage_of_missing_path_is_an_error() {
+    let missing = Path::new(env!("CARGO_TARGET_TMPDIR")).join("missing-private-name");
+    let error = storage_of_path(&missing).err().unwrap();
+    assert_eq!(
+        error,
+        recofile_device::StorageError::Io(std::io::ErrorKind::NotFound)
+    );
+    assert!(!error.to_string().contains("private-name"));
 }

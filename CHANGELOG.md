@@ -17,3 +17,9 @@ releases.
 - `ImageFile`, read-only access to regular disk-image files.
 - `recofile` command-line interface with `--help`, `--version`, and
   `info <IMAGE>`, which prints the size of a disk-image file.
+- `recofile-output`, the single output gate for recovered data: destination
+  validation (refuses destinations on the storage of a source, links, and
+  directories writable by others), portable name sanitization, collision
+  handling without overwriting, and clearly marked partial files.
+- `StorageId` and `ImageFile::protected_storage` to identify the storage of
+  files and images.

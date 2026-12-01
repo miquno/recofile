@@ -1,0 +1,18 @@
+[package]
+name = "recofile-output"
+description = "The single output gate of recofile: destination validation, name sanitization, and safe writing of recovered data"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+recofile-device.workspace = true
+
+[dev-dependencies]
+recofile-core.workspace = true
+
+[lints]
+workspace = true
