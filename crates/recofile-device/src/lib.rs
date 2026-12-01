@@ -9,7 +9,13 @@
 //! Everything in this crate is exposed through
 //! [`ReadOnlySource`](recofile_core::ReadOnlySource), which has no write
 //! operations.
+//!
+//! The crate also identifies the storage that files live on
+//! ([`StorageId`]), so that the output gate can refuse destinations on the
+//! storage of a source.
 
 mod image_file;
+mod storage;
 
 pub use image_file::{ImageFile, OpenError};
+pub use storage::{StorageError, StorageId, storage_of_path};
