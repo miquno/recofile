@@ -1,0 +1,6 @@
+# Normalize all text files to LF line endings.
+* text=auto eol=lf
+
+# Test fixtures are binary data: no line-ending conversion, no text diffs.
+/tests/fixtures/** binary
+/tests/fixtures/**/*.md text diff merge eol=lf

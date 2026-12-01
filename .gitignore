@@ -1,0 +1,50 @@
+# Build output
+/target/
+**/*.rs.bk
+
+# Editor and IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Operating system files
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# Disk images and recovery output. Never commit real disk images or
+# recovered data.
+*.img
+*.dd
+*.raw
+*.E01
+*.e01
+*.vhd
+*.vhdx
+*.vmdk
+*.vdi
+*.qcow2
+*.dmg
+*.iso
+*.sparseimage
+*.sparsebundle/
+recovered/
+
+# Exceptions: tiny, synthetic, documented test fixtures only.
+# See tests/fixtures/README.md.
+!/tests/fixtures/**/*.img
+!/tests/fixtures/**/*.dd
+!/tests/fixtures/**/*.raw
+!/tests/fixtures/**/*.E01
+!/tests/fixtures/**/*.e01
+!/tests/fixtures/**/*.vhd
+!/tests/fixtures/**/*.vhdx
+!/tests/fixtures/**/*.vmdk
+!/tests/fixtures/**/*.vdi
+!/tests/fixtures/**/*.qcow2
+!/tests/fixtures/**/*.dmg
+!/tests/fixtures/**/*.iso
+!/tests/fixtures/**/*.sparseimage
