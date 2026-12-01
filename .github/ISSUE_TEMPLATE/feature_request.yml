@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest a new capability for recofile.
+labels: ["type: feature", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the suggestion. Please do not attach real disk images or personal data.
+  - type: textarea
+    id: need
+    attributes:
+      label: User need
+      description: What problem would this solve, and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Proposed behavior
+      description: What should recofile do?
+    validations:
+      required: true
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Platforms
+      options:
+        - label: Linux
+        - label: macOS
+        - label: Windows
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: textarea
+    id: data-safety
+    attributes:
+      label: Data-safety considerations
+      description: How does this affect read-only sources, the destination, privacy, privileges, or untrusted input? See docs/data-safety.md.
+    validations:
+      required: true

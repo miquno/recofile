@@ -1,0 +1,42 @@
+name: Task
+description: Maintenance work such as refactoring, tests, docs, CI, build, or dependencies.
+labels: ["type: task", "needs triage"]
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      options:
+        - Refactor
+        - Tests
+        - Docs
+        - CI
+        - Build
+        - Dependencies
+        - Localization
+        - Performance
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be achieved, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Definition of done
+      description: How do we know the task is complete?
+    validations:
+      required: true
+  - type: dropdown
+    id: user-visible
+    attributes:
+      label: User-visible change expected
+      options:
+        - "No"
+        - "Yes"
+    validations:
+      required: true

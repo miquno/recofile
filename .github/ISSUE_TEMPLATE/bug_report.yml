@@ -1,0 +1,109 @@
+name: Bug report
+description: Report something that does not work as intended.
+labels: ["type: bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug.
+
+        **Security vulnerabilities must be reported privately**, not here. See the [security policy](https://github.com/miquno/recofile/security/policy).
+
+        **Do not attach real disk images, recovered files, or personal data.** Remove file names, paths, volume labels, and serial numbers from anything you paste.
+  - type: input
+    id: version
+    attributes:
+      label: recofile version
+      description: Output of `recofile --version`, or the commit you built from.
+      placeholder: recofile 0.0.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      placeholder: e.g. Ubuntu 24.04, macOS 26.1, Windows 11 24H2
+    validations:
+      required: true
+  - type: dropdown
+    id: arch
+    attributes:
+      label: Architecture
+      options:
+        - x86_64
+        - arm64
+        - other
+    validations:
+      required: true
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Interface
+      options:
+        - CLI
+        - GUI
+    validations:
+      required: true
+  - type: input
+    id: filesystem
+    attributes:
+      label: File system
+      placeholder: e.g. FAT32, exFAT, NTFS, ext4, APFS, HFS+, unknown, not applicable
+  - type: input
+    id: partitions
+    attributes:
+      label: Partition scheme
+      placeholder: e.g. GPT, MBR, none, unknown, not applicable
+  - type: input
+    id: media
+    attributes:
+      label: Media type
+      placeholder: e.g. disk image file, HDD, SSD, USB flash drive, SD card
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Ideally with a synthetic image that you created from scratch.
+      placeholder: |
+        1. Create a 1 MiB image with …
+        2. Run `recofile …`
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: data-safety
+    attributes:
+      label: Data-safety impact
+      description: If a source may have been modified or data was exposed, consider reporting privately instead (see the security policy).
+      options:
+        - None
+        - Recovered output is wrong or incomplete
+        - The source may have been modified
+        - Data was exposed (for example in logs or output)
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and output
+      description: Remove file names, paths, volume labels, user and host names, and serial numbers before pasting.
+      render: text
+  - type: checkboxes
+    id: no-real-data
+    attributes:
+      label: Privacy
+      options:
+        - label: I have not attached real disk images, recovered files, or personal data, and I removed file names, paths, and serial numbers from the logs.
+          required: true
