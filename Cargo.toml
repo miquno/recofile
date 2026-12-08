@@ -4,6 +4,7 @@ members = [
     "crates/recofile-core",
     "crates/recofile-device",
     "crates/recofile-output",
+    "crates/recofile-partition",
     "crates/recofile-cli",
 ]
 

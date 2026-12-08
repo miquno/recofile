@@ -8,10 +8,11 @@ accident.
 
 ```text
 crates/
-├── recofile-core     platform-independent types, errors, read-only source abstraction
-├── recofile-device   read-only access to image files (raw devices later), storage identity
-├── recofile-output   the single output gate for recovered data
-└── recofile-cli      the `recofile` binary
+├── recofile-core       platform-independent types, errors, read-only source abstraction
+├── recofile-device     read-only access to image files (raw devices later), storage identity
+├── recofile-output     the single output gate for recovered data
+├── recofile-partition  read-only parser for MBR and GPT partition tables
+└── recofile-cli        the `recofile` binary
 ```
 
 Dependencies point in one direction only:
@@ -20,6 +21,7 @@ Dependencies point in one direction only:
 recofile-cli ──► recofile-device ──► recofile-core
 recofile-cli ──────────────────────► recofile-core
 recofile-output ──► recofile-device
+recofile-partition ────────────────► recofile-core
 ```
 
 ### recofile-core
@@ -77,6 +79,31 @@ The single output gate: recovered data is written only through this crate.
   file reserves `<name>`. `finish` syncs the data and renames the file to
   its final name; dropping it without `finish` leaves only the clearly
   marked partial file.
+
+### recofile-partition
+
+The first parser crate. It depends only on `recofile-core` and reads
+partition tables through `ReadOnlySource`, so it is tested with in-memory
+images.
+
+- `PartitionTable::read(source, sector_size)` reads an MBR (primary,
+  extended, and logical partitions) or a GPT (protective MBR, primary and
+  backup header, partition entry array) with 512-byte or 4 KiB logical
+  sectors. `SectorSize::detect` finds the sector size of an image from the
+  location of a valid GPT header.
+- GPT headers are validated field by field, including the CRC-32 checksums
+  of the header and of the partition entry array. If one copy is damaged,
+  the other one is used.
+- Problems that do not prevent reading the table, such as a damaged backup
+  header, a partition past the end of a truncated image, overlapping
+  partitions, or a loop in the chain of extended boot records, are reported
+  as `Inconsistency` values instead of being ignored.
+- All offsets are computed with checked arithmetic. The GPT entry array is
+  limited to `MAX_GPT_ENTRY_ARRAY_BYTES` (1 MiB) and the chain of extended
+  boot records to `MAX_EXTENDED_RECORDS` (256), so reading a table needs a
+  bounded number of reads and a bounded amount of memory.
+- `Debug` output shows no sector numbers, sizes, partition types, GUIDs, or
+  names; errors and inconsistencies carry partition numbers at most.
 
 ### recofile-cli
 
