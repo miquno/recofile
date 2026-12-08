@@ -30,7 +30,7 @@ Details: [docs/data-safety.md](docs/data-safety.md).
 |---|---|
 | Read disk-image files (read-only) | Working: `recofile info <IMAGE>` prints the size |
 | Raw device access | Planned |
-| Partition tables (MBR, GPT) | Planned |
+| Partition tables (MBR, GPT) | Library only: `recofile-partition` reads them; not yet used by the CLI |
 | Listing deleted files (FAT, exFAT, NTFS, ext4, APFS, HFS+) | Planned |
 | Signature-based file carving | Planned |
 | Disk imaging with a bad-sector map | Planned |

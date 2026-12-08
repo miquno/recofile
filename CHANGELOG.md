@@ -23,3 +23,9 @@ releases.
   handling without overwriting, and clearly marked partial files.
 - `StorageId` and `ImageFile::protected_storage` to identify the storage of
   files and images.
+- `recofile-partition`, a read-only parser for MBR partition tables
+  (including extended partitions and the protective MBR) and GPTs (primary
+  and backup header, partition entry array) with 512-byte and 4 KiB
+  sectors and on disks larger than 2 TiB. GPT header fields and CRC-32
+  checksums are validated, and inconsistencies are reported. The parser is
+  not used by the command-line interface yet.
